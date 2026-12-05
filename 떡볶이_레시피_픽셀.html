@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TTEOK_BOKKI — 국물 떡볶이</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+  :root {
+    --blue: #1a1aff;
+    --pixel: "Galmuri11", "Galmuri9", "Courier New", monospace;
+    --sans: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: #000; color: #fff; font-family: var(--sans);
+    overflow-x: hidden; word-break: keep-all;
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--blue); color: #fff; }
+
+  /* ---------- tickers ---------- */
+  .ticker {
+    position: fixed; left: 0; right: 0; z-index: 50;
+    height: 34px; background: #000; overflow: hidden;
+    display: flex; align-items: center;
+  }
+  .ticker.top { top: 0; border-bottom: 1px solid #fff; }
+  .ticker.bottom { bottom: 0; border-top: 1px solid #fff; }
+  .ticker-track {
+    display: flex; white-space: nowrap; font-family: var(--pixel); font-size: 14px;
+    animation: tick 30s linear infinite;
+  }
+  .ticker.bottom .ticker-track { animation-direction: reverse; }
+  .ticker-track span { padding-right: 28px; }
+  @keyframes tick { to { transform: translateX(-50%); } }
+
+  /* ---------- nav ---------- */
+  nav {
+    position: fixed; top: 64px; right: 40px; z-index: 40;
+    display: flex; flex-direction: column; align-items: flex-end;
+    font-size: 30px; font-weight: 700; line-height: 1.25; text-transform: uppercase;
+  }
+  nav a:hover { background: var(--blue); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    min-height: 100vh; padding: 120px 20px 80px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; position: relative;
+  }
+  .hero-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .hero-photo {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -42%);
+    width: min(400px, 60vw); aspect-ratio: 1; background: var(--blue); overflow: hidden; z-index: 0;
+  }
+  .hero-photo img {
+    width: 100%; height: 100%; object-fit: cover;
+    filter: grayscale(1) contrast(1.35) brightness(1.05);
+    mix-blend-mode: multiply;
+  }
+  .say {
+    position: relative; z-index: 1;
+    font-size: clamp(48px, 9vw, 140px); font-weight: 400; line-height: 1; letter-spacing: -0.02em;
+  }
+  .title {
+    position: relative; z-index: 1;
+    font-family: var(--pixel); font-weight: 700;
+    font-size: clamp(80px, 17vw, 250px); line-height: 1.05; letter-spacing: -0.02em;
+    margin-top: 8px;
+  }
+  .hero .tag {
+    position: relative; z-index: 1; margin-top: 40px;
+    font-size: clamp(20px, 2.6vw, 34px); line-height: 1.25;
+  }
+
+  /* hand-drawn ellipse badge */
+  .scribble {
+    position: absolute; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 26px; font-weight: 400; z-index: 2;
+  }
+  .scribble svg { position: absolute; inset: -14px -24px; width: calc(100% + 48px); height: calc(100% + 28px); overflow: visible; }
+  .scribble path { fill: none; stroke: #fff; stroke-width: 1.6; }
+  .hero .scribble { top: -110px; left: 50%; transform: translateX(-50%) rotate(-8deg); padding: 10px 22px; animation: wobble 4s ease-in-out infinite; }
+  @keyframes wobble { 50% { transform: translateX(-50%) rotate(6deg); } }
+
+  /* ---------- equation ---------- */
+  .equation {
+    display: flex; align-items: center; justify-content: center; gap: 56px;
+    padding: 120px 20px; flex-wrap: wrap;
+  }
+  .eq-circle, .eq-box {
+    width: 190px; height: 190px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 19px; line-height: 1.35; font-weight: 500;
+    border: 1px solid #fff;
+  }
+  .eq-circle { border-radius: 50%; }
+  .eq-box { border-color: #888; }
+  .eq-sign { font-size: 56px; font-weight: 200; }
+
+  /* ---------- intro text ---------- */
+  .intro {
+    max-width: 1120px; margin: 0 auto; padding: 0 40px 140px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 80px;
+    font-size: 22px; line-height: 1.5;
+  }
+  .intro p + p { margin-top: 1.1em; }
+  .intro em { font-style: italic; background: var(--blue); padding: 0 4px; }
+
+  /* ---------- headings ---------- */
+  .sec-title {
+    text-align: center; font-size: clamp(26px, 3vw, 38px); font-weight: 500;
+    text-transform: uppercase; margin-bottom: 64px; padding: 0 20px;
+  }
+
+  /* ---------- bubbles ---------- */
+  .bubbles {
+    max-width: 1100px; margin: 0 auto 160px; padding: 0 20px;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 18px;
+  }
+  .bubble {
+    border-radius: 50%; background: var(--blue);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; font-size: 18px; line-height: 1.25; padding: 12px;
+    transition: transform .4s cubic-bezier(.3,1.6,.5,1);
+  }
+  .bubble small { display: block; margin-top: 6px; font-family: var(--pixel); font-size: 13px; opacity: .85; }
+  .bubble:hover { transform: scale(1.08) rotate(-4deg); }
+  .bubble.ghost { background: transparent; border: 1px solid #fff; }
+  .bubble.white { background: #fff; color: #000; }
+  .s1 { width: 260px; height: 260px; font-size: 24px; }
+  .s2 { width: 200px; height: 200px; }
+  .s3 { width: 160px; height: 160px; font-size: 16px; }
+  .s4 { width: 130px; height: 130px; font-size: 15px; }
+  .float { animation: float 6s ease-in-out infinite; }
+  .float:nth-child(2n) { animation-delay: -2s; }
+  .float:nth-child(3n) { animation-delay: -4s; }
+  @keyframes float { 50% { translate: 0 -12px; } }
+
+  /* ---------- steps ---------- */
+  .steps { max-width: 1120px; margin: 0 auto 160px; padding: 0 40px; border-top: 1px solid #fff; }
+  .step {
+    display: grid; grid-template-columns: 180px 1fr 140px; align-items: center; gap: 24px;
+    padding: 34px 0; border-bottom: 1px solid #fff; transition: background .15s;
+  }
+  .step:hover { background: var(--blue); }
+  .step .no { font-family: var(--pixel); font-size: 84px; line-height: 1; padding-left: 12px; }
+  .step h4 { font-size: 32px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
+  .step p { font-size: 19px; line-height: 1.5; color: #ddd; }
+  .step:hover p { color: #fff; }
+  .step .time { font-family: var(--pixel); font-size: 16px; text-align: right; padding-right: 12px; }
+
+  /* ---------- photo strip ---------- */
+  .strip {
+    width: min(760px, 86vw); margin: 0 auto 160px; aspect-ratio: 16 / 10;
+    background: var(--blue); overflow: hidden; position: relative;
+  }
+  .strip img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 40%;
+    filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply;
+  }
+  .strip figcaption {
+    position: absolute; left: 20px; bottom: 16px; font-family: var(--pixel); font-size: 15px;
+  }
+
+  /* ---------- outro ---------- */
+  .outro { text-align: center; padding: 40px 20px 200px; }
+  .outro h3 { font-size: clamp(44px, 6.5vw, 90px); font-weight: 400; line-height: 1; }
+  .outro h2 {
+    font-family: var(--pixel); font-weight: 700;
+    font-size: clamp(110px, 24vw, 320px); line-height: 1; margin-top: 16px;
+  }
+  .outro .scribble { position: relative; margin-top: 70px; padding: 14px 34px; font-size: 30px; }
+  .outro .scribble:hover { color: var(--blue); }
+  .outro .follow { display: block; margin-top: 70px; font-size: 22px; text-transform: uppercase; }
+  .outro .follow:hover { background: var(--blue); }
+
+  footer {
+    padding: 0 40px 80px; font-size: 13px; color: #888; text-align: center; line-height: 1.6;
+  }
+  footer a { text-decoration: underline; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 860px) {
+    nav { top: 50px; right: 18px; font-size: 18px; }
+    .intro { grid-template-columns: 1fr; gap: 0; font-size: 19px; padding: 0 24px 100px; }
+    .intro .col + .col { margin-top: 1.1em; }
+    .step { grid-template-columns: 1fr; gap: 6px; }
+    .step .no { font-size: 56px; padding-left: 0; }
+    .step .time { text-align: left; padding-right: 0; }
+    .steps { padding: 0 20px; }
+    .s1 { width: 200px; height: 200px; font-size: 20px; }
+    .s2 { width: 160px; height: 160px; }
+    .s3 { width: 130px; height: 130px; }
+    .s4 { width: 110px; height: 110px; }
+    .equation { gap: 24px; }
+    .eq-circle, .eq-box { width: 140px; height: 140px; font-size: 15px; }
+    .hero .scribble { top: -80px; font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track, .float, .hero .scribble { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker top" aria-hidden="true"><div class="ticker-track" id="t1"></div></div>
+<div class="ticker bottom" aria-hidden="true"><div class="ticker-track" id="t2"></div></div>
+
+<nav>
+  <a href="#top">Home</a>
+  <a href="#ingredients">재료</a>
+  <a href="#steps">만들기</a>
+  <a href="#tips">Tips</a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-stage">
+    <span class="scribble">
+      <svg viewBox="0 0 200 80" preserveAspectRatio="none"><path d="M18 44 C 12 14, 160 2, 188 30 C 204 52, 120 78, 50 72 C 6 66, 2 40, 40 22 C 70 10, 130 8, 176 20"/></svg>
+      떡
+    </span>
+    <div class="hero-photo">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Garaetteok_Tteokbokki.jpg/1920px-Garaetteok_Tteokbokki.jpg"
+           alt="빨간 국물에 가래떡, 삶은 달걀, 대파가 담긴 떡볶이">
+    </div>
+    <h2 class="say">인사해요,</h2>
+    <h1 class="title">떡볶이</h1>
+  </div>
+  <p class="tag">멸치 육수로 끓인<br>달콤하고 매콤한 국물 떡볶이</p>
+</header>
+
+<section class="equation">
+  <div class="eq-circle">떡<br>300g</div>
+  <div class="eq-sign">=</div>
+  <div class="eq-box">2인분<br>20분<br>난이도 쉬움</div>
+</section>
+
+<section class="intro">
+  <div class="col">
+    <p>안녕하세요, 저는 국물 떡볶이예요. 멸치와 다시마로 우린 육수에 고추장과 고춧가루를 풀어 맛을 낸, 가장 기본적인 떡볶이죠.</p>
+    <p>필요한 건 떡, 어묵, 대파, 양배추, 삶은 달걀. 그리고 냄비 하나.</p>
+  </div>
+  <div class="col">
+    <p>불 앞에 서 있는 시간은 고작 15분. 국물이 자작해지면 끝이에요.</p>
+    <p>단순한 레시피지만, 치즈를 올리고 라면을 넣고 마지막엔 밥까지 볶다 보면 <em>아주, 아주 맛있어질</em> 여지가 있어요.</p>
+  </div>
+</section>
+
+<section id="ingredients">
+  <h3 class="sec-title">떡볶이에 들어가는 것들</h3>
+  <div class="bubbles">
+    <div class="bubble s1 float">떡볶이 떡<small>300g</small></div>
+    <div class="bubble s3 float">사각 어묵<small>2장</small></div>
+    <div class="bubble s2 float">삶은 달걀<small>2개</small></div>
+    <div class="bubble s4 float">대파<small>1대</small></div>
+    <div class="bubble s3 float">양배추<small>약 100g</small></div>
+    <div class="bubble s2 float">멸치·다시마 육수<small>400ml</small></div>
+  </div>
+
+  <h3 class="sec-title">양념</h3>
+  <div class="bubbles">
+    <div class="bubble ghost s2 float">고추장<small>2큰술</small></div>
+    <div class="bubble ghost s4 float">고춧가루<small>1큰술</small></div>
+    <div class="bubble white s3 float">설탕<small>1.5큰술</small></div>
+    <div class="bubble ghost s4 float">간장<small>1큰술</small></div>
+    <div class="bubble ghost s3 float">다진 마늘<small>1/2큰술</small></div>
+    <div class="bubble ghost s4 float">물엿<small>선택 · 1큰술</small></div>
+  </div>
+</section>
+
+<section id="steps">
+  <h3 class="sec-title">만드는 법</h3>
+  <div class="steps">
+    <div class="step"><div class="no">01</div><div><h4>떡 불리기</h4><p>떡이 딱딱하면 찬물에 10분 정도 담가 둬요. 말랑한 떡이면 한 번 헹구기만 하면 돼요.</p></div><div class="time">10분</div></div>
+    <div class="step"><div class="no">02</div><div><h4>재료 손질</h4><p>어묵은 삼각형으로, 대파는 어슷하게, 양배추는 한입 크기로 썰어요.</p></div><div class="time">3분</div></div>
+    <div class="step"><div class="no">03</div><div><h4>육수 내기</h4><p>냄비에 물 400ml와 멸치·다시마를 넣고 5분 끓인 뒤 건져내요.</p></div><div class="time">5분</div></div>
+    <div class="step"><div class="no">04</div><div><h4>양념 풀기</h4><p>육수에 고추장, 고춧가루, 설탕, 간장, 다진 마늘을 넣고 잘 풀어요.</p></div><div class="time">1분</div></div>
+    <div class="step"><div class="no">05</div><div><h4>떡 끓이기</h4><p>양념이 끓으면 떡과 양배추를 넣고 중불에서 5분. 바닥에 눌어붙지 않게 저어 주세요.</p></div><div class="time">5분 · 중불</div></div>
+    <div class="step"><div class="no">06</div><div><h4>마무리</h4><p>어묵, 삶은 달걀, 대파를 넣고 2~3분 더 끓여 국물이 자작해지면 완성이에요.</p></div><div class="time">2~3분</div></div>
+  </div>
+</section>
+
+<figure class="strip">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/b/b0/Tteokbokki_Bunsik_Korean_food_02.jpg"
+       alt="양념 국물에 잠긴 떡을 집게로 들어 올린 모습">
+  <figcaption>쫀득_자작_완성.jpg</figcaption>
+</figure>
+
+<section id="tips">
+  <h3 class="sec-title">이렇게도 먹을 수 있어요</h3>
+  <div class="bubbles">
+    <div class="bubble s2 float">더 달게<small>물엿 +1큰술</small></div>
+    <div class="bubble ghost s3 float">더 맵게<small>청양고추 1개</small></div>
+    <div class="bubble s1 float">치즈 떡볶이<small>모차렐라 올리고 1분</small></div>
+    <div class="bubble ghost s3 float">라볶이<small>라면 + 물 100ml</small></div>
+    <div class="bubble white s2 float">볶음밥<small>김가루 + 밥</small></div>
+  </div>
+</section>
+
+<section class="outro">
+  <h3>맛있게</h3>
+  <h2>드세요</h2>
+  <a class="scribble" href="#steps">
+    <svg viewBox="0 0 200 80" preserveAspectRatio="none"><path d="M14 40 C 10 10, 170 0, 190 34 C 200 60, 110 80, 40 70 C 0 62, 6 30, 46 18 C 90 6, 150 10, 182 24"/></svg>
+    지금 만들기
+  </a>
+  <a class="follow" href="#top">처음으로 ↑</a>
+</section>
+
+<footer>
+  사진: <a href="https://commons.wikimedia.org/wiki/File:Garaetteok_Tteokbokki.jpg" target="_blank" rel="noopener">Garaetteok Tteokbokki</a>,
+  <a href="https://commons.wikimedia.org/wiki/File:Tteokbokki_Bunsik_Korean_food_02.jpg" target="_blank" rel="noopener">Tteokbokki Bunsik Korean food 02</a> — Wikimedia Commons, CC0 ·
+  글꼴: <a href="https://github.com/quiple/galmuri" target="_blank" rel="noopener">Galmuri</a> (SIL OFL)
+</footer>
+
+<script>
+  const msg = '🌶 국물 떡볶이 지금 바로! &nbsp;';
+  ['t1', 't2'].forEach((id) => {
+    document.getElementById(id).innerHTML = Array(40).fill('<span>' + msg + '</span>').join('');
+  });
+</script>
+</body>
+</html>
