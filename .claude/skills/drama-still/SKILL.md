@@ -13,7 +13,7 @@ description: fal.ai의 Nano Banana 3(google/nano-banana-3)로 한국 TV 드라�
 1. **원본 장면을 먼저 읽는다.**
    - 대본이 있으면 대본에서 장면을 고른다. 막장드라마는 `Week-1 숙제/막장드라마/막장드라마.md`이고, 등장인물 소개와 S#1~S#5 장면이 들어 있다.
    - 사용자가 "막장드라마 ○화"라고만 하면 반드시 대본 기준으로 만든다. 레퍼런스 사진은 **톤 참고용**이지 내용이 아니다. 대본 없이 장면을 지어내지 않는다.
-   - 장면을 직접 골라야 하면 이미 만든 장면(`Week-3/프롬프트_기록.md` 참고)은 피하고, 대사·소품이 가장 막장다운 장면을 고른다. 어떤 장면을 왜 골랐는지 답변에 한 줄로 쓴다.
+   - 장면을 직접 골라야 하면 이미 만든 장면(`Week-3/class/프롬프트_기록.md` 참고)은 피하고, 대사·소품이 가장 막장다운 장면을 고른다. 어떤 장면을 왜 골랐는지 답변에 한 줄로 쓴다.
 
 2. **인물 외형을 이전 컷과 맞춘다.**
    - 한책임: 30대 초반 한국 여성 대리(1화에서 팀장 승진). 어깨 길이의 부드러운 웨이브 흑발, 크림색 실크 블라우스(소매 걷음), 네이비 와이드 팬츠, 네이비 끈 사원증.
@@ -42,7 +42,7 @@ description: fal.ai의 Nano Banana 3(google/nano-banana-3)로 한국 TV 드라�
 4. **스크립트로 생성한다.** 기본값은 4:3, 2K, thinking high, 2장이다.
    ```powershell
    # 프롬프트를 UTF-8 파일로 스크래치패드에 저장한 뒤
-   & ".claude\skills\drama-still\scripts\gen-still.ps1" -PromptFile "<스크래치패드>\prompt.txt" -OutFile (Join-Path (Get-Location).Path "Week-3\drama-ep1-s4_nano-banana-3.png")
+   & ".claude\skills\drama-still\scripts\gen-still.ps1" -PromptFile "<스크래치패드>\prompt.txt" -OutFile (Join-Path (Get-Location).Path "Week-3\class\drama-ep1-s4_nano-banana-3.png")
    ```
    - 파일 이름 규칙은 `drama-ep{화}-s{장면}_nano-banana-3.png`이다. 두 번째 장은 `_2`가 붙는다.
    - 한글이 들어간 경로는 꼭 **인자로** 넘긴다. 스크립트 안에 한글 경로를 적으면 PowerShell 5.1에서 깨진다.
@@ -60,7 +60,7 @@ description: fal.ai의 Nano Banana 3(google/nano-banana-3)로 한국 TV 드라�
    - `google/nano-banana-3/edit`에 원본을 넣고 수정을 지시하면 원본과 거의 똑같이 나온다. 손도 블러도 안 바뀌고 $0.22만 든다(2026-12-12 확인).
    - 대신 고칠 점을 프롬프트 본문에 구체적으로 넣고 2장을 새로 뽑아서 고른다.
 
-7. **기록한다.** `Week-3/프롬프트_기록.md`(또는 그 주차 폴더의 기록 파일)에 아래를 추가한다.
+7. **기록한다.** `Week-3/class/프롬프트_기록.md`(또는 그 주차 폴더의 기록 파일)에 아래를 추가한다.
    - 장면 출처
    - 파일 표(파일, 모델, 크기, 비용)
    - 프롬프트 전문

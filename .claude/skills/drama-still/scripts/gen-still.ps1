@@ -3,7 +3,7 @@
 # Paths with Korean characters must come in as arguments, never as literals in this file.
 param(
   [Parameter(Mandatory = $true)][string]$PromptFile,   # UTF-8 text file holding the English prompt
-  [Parameter(Mandatory = $true)][string]$OutFile,      # e.g. ...\Week-3\drama-ep1-s4_nano-banana-3.png ; extra images get _2, _3 ...
+  [Parameter(Mandatory = $true)][string]$OutFile,      # e.g. ...\Week-3\class\drama-ep1-s4_nano-banana-3.png ; extra images get _2, _3 ...
   [int]$Count = 2,
   [string]$AspectRatio = '4:3',                         # 4:3 for stills, 16:9 for wide shots
   [string]$Resolution = '2K',                           # 1K | 2K | 4K
