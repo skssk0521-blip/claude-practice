@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "weather-app",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "--use-system-ca",
+        "C:\\Users\\UserK\\Desktop\\클로드 실습\\Week-3\\class\\weather-app\\server.js"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "clay-3d-app",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "--use-system-ca",
+        "C:\\Users\\UserK\\Desktop\\클로드 실습\\Week-3\\class\\clay-3d-app\\server.js"
+      ],
+      "port": 3011,
+      "env": {
+        "PORT": "3011"
+      }
+    }
+  ]
+}
