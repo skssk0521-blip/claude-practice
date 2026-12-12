@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medusa Drift — 해파리 생성 예술</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Color Pickers */
+        .color-group {
+            margin-bottom: 16px;
+        }
+
+        .color-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            margin-bottom: 4px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-value {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <h1>Medusa Drift</h1>
+            <div class="subtitle">빠르게 오므리고 천천히 놓는 박동 하나로 헤엄치는 해파리 무리. 촉수는 해류를 따라 흐르고, 박동마다 빛이 촉수 끝으로 내려갑니다.</div>
+
+            <!-- Seed Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Seed</h3>
+                <input type="number" id="seed-input" class="seed-input" value="12345" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← Prev</button>
+                    <button class="button secondary" onclick="nextSeed()">Next →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ Random</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>Parameters</h3>
+
+                <div class="control-group">
+                    <label>흐름 속도 (Speed)</label>
+                    <div class="slider-container">
+                        <input type="range" id="swimSpeed" min="0" max="3" step="0.05" value="1" oninput="updateParam('swimSpeed', this.value)">
+                        <span class="value-display" id="swimSpeed-value">1.00×</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>해류 세기 (Current)</label>
+                    <div class="slider-container">
+                        <input type="range" id="current" min="0" max="3" step="0.05" value="1" oninput="updateParam('current', this.value)">
+                        <span class="value-display" id="current-value">1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>해파리 수 (Count)</label>
+                    <div class="slider-container">
+                        <input type="range" id="jellyCount" min="1" max="18" step="1" value="8" oninput="updateParam('jellyCount', this.value)">
+                        <span class="value-display" id="jellyCount-value">8</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>촉수 길이 (Tentacles)</label>
+                    <div class="slider-container">
+                        <input type="range" id="tentacleLength" min="0.3" max="2.2" step="0.05" value="1" oninput="updateParam('tentacleLength', this.value)">
+                        <span class="value-display" id="tentacleLength-value">1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>발광 세기 (Glow)</label>
+                    <div class="slider-container">
+                        <input type="range" id="glow" min="0.2" max="2.5" step="0.05" value="1" oninput="updateParam('glow', this.value)">
+                        <span class="value-display" id="glow-value">1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>색조 회전 (Hue Shift)</label>
+                    <div class="slider-container">
+                        <input type="range" id="hueShift" min="0" max="360" step="1" value="0" oninput="updateParam('hueShift', this.value)">
+                        <span class="value-display" id="hueShift-value">0°</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colors Section -->
+            <div class="control-section">
+                <h3>Colors</h3>
+
+                <div class="color-group">
+                    <label>갓 색 (Bell)</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color1" value="#a8dcff" oninput="updateColor('color1', this.value)">
+                        <span class="color-value" id="color1-value">#a8dcff</span>
+                    </div>
+                </div>
+
+                <div class="color-group">
+                    <label>발광 색 (Glow)</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color2" value="#6bffc0" oninput="updateColor('color2', this.value)">
+                        <span class="color-value" id="color2-value">#6bffc0</span>
+                    </div>
+                </div>
+
+                <div class="color-group">
+                    <label>심해 색 (Deep Water)</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color3" value="#04162b" oninput="updateColor('color3', this.value)">
+                        <span class="color-value" id="color3-value">#04162b</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Actions</h3>
+                <div class="button-row" style="margin-bottom: 8px;">
+                    <button class="button" onclick="regenerate()">Regenerate</button>
+                    <button class="button" onclick="resetParameters()">Reset</button>
+                </div>
+                <button class="button secondary" onclick="downloadPNG()">⤓ Download PNG</button>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">Initializing generative art...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════════════
+        // PARAMETERS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        let params = {
+            seed: 12345,
+            swimSpeed: 1.0,       // global time scale
+            current: 1.0,         // ocean current strength
+            jellyCount: 8,
+            tentacleLength: 1.0,
+            glow: 1.0,
+            hueShift: 0,
+            colorPalette: ['#a8dcff', '#6bffc0', '#04162b']  // bell, glow, deep water
+        };
+
+        let defaultParams = JSON.parse(JSON.stringify(params));
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // MEDUSA DRIFT — ALGORITHM
+        // ═══════════════════════════════════════════════════════════════════════
+
+        const W = 1200, H = 1200;
+        const CONTRACT = 0.3;          // fraction of the pulse cycle spent contracting
+        let jellies = [], snow = [], rays = [];
+        let simTime = 0;
+        let pal = {};
+        let bgLayer, fgLayer, ctx;
+
+        function setup() {
+            pixelDensity(1);
+            const canvas = createCanvas(W, H);
+            canvas.parent('canvas-container');
+            ctx = drawingContext;
+            bgLayer = createGraphics(W, H); bgLayer.pixelDensity(1);
+            fgLayer = createGraphics(W, H); fgLayer.pixelDensity(1);
+            rebuildPalette();
+            initializeSystem();
+            document.querySelector('.loading').style.display = 'none';
+        }
+
+        function initializeSystem() {
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+            simTime = 0;
+
+            // Stratified horizontal placement keeps the school from clumping
+            jellies = [];
+            const n = params.jellyCount;
+            const slots = [];
+            for (let i = 0; i < n; i++) slots.push((i + random(0.15, 0.85)) / n * W);
+            for (let i = 0; i < n; i++) jellies.push(new Jelly(slots[i]));
+            jellies.sort((a, b) => a.depth - b.depth);   // far first, near last
+
+            snow = [];
+            for (let i = 0; i < 420; i++) {
+                snow.push({ x: random(W), y: random(H), z: random(), s: random(0.6, 1.4), ph: random(TWO_PI) });
+            }
+
+            rays = [];
+            for (let i = 0; i < 6; i++) {
+                rays.push({ x: random(-0.1, 1.1) * W, w: random(50, 210), tilt: random(-0.28, 0.08), n: random(1000) });
+            }
+        }
+
+        // Pulse shape: fast sine contraction, slow cosine relaxation
+        function pulseK(t) {
+            return t < CONTRACT
+                ? Math.sin(t / CONTRACT * HALF_PI)
+                : 0.5 + 0.5 * Math.cos((t - CONTRACT) / (1 - CONTRACT) * PI);
+        }
+
+        // Slowly evolving current field
+        function flow(x, y) {
+            const s = 0.0014;
+            const a = noise(x * s, y * s, simTime * 0.06) * TWO_PI * 2.2;
+            return [Math.cos(a), Math.sin(a) * 0.55 - 0.08];
+        }
+
+        function draw() {
+            const dt = params.swimSpeed / 60;   // simulated seconds per frame
+            simTime += dt;
+
+            ctx.globalCompositeOperation = 'source-over';
+            image(bgLayer, 0, 0);
+
+            ctx.globalCompositeOperation = 'lighter';
+            drawRays();
+            drawSnow(dt, 0, 0.55);
+            for (const j of jellies) j.update(dt);
+            for (const j of jellies) j.draw();
+            drawSnow(dt, 0.55, 1.01);
+
+            ctx.globalCompositeOperation = 'source-over';
+            image(fgLayer, 0, 0);
+        }
+
+        function drawRays() {
+            const c = pal.ray;
+            for (const r of rays) {
+                const sway = noise(r.n, simTime * 0.12);
+                const a = 0.05 * params.glow * smoothstep(0.25, 0.8, sway);
+                if (a < 0.002) continue;
+                const xo = (sway - 0.5) * 80;
+                const g = ctx.createLinearGradient(0, 0, 0, H);
+                g.addColorStop(0, rgba(c, a));
+                g.addColorStop(0.7, rgba(c, a * 0.25));
+                g.addColorStop(1, rgba(c, 0));
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(r.x + xo - r.w * 0.3, -10);
+                ctx.lineTo(r.x + xo + r.w * 0.3, -10);
+                ctx.lineTo(r.x + xo + r.tilt * H + r.w, H);
+                ctx.lineTo(r.x + xo + r.tilt * H - r.w, H);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // Marine snow in three depth bands, one fill call per band
+        function drawSnow(dt, zMin, zMax) {
+            const c = pal.snow;
+            for (let band = 0; band < 3; band++) {
+                const lo = lerp(zMin, zMax, band / 3), hi = lerp(zMin, zMax, (band + 1) / 3);
+                const zMid = (lo + hi) / 2;
+                ctx.fillStyle = rgba(c, (0.12 + zMid * 0.35) * Math.min(1.4, params.glow));
+                ctx.beginPath();
+                for (const p of snow) {
+                    if (p.z < lo || p.z >= hi) continue;
+                    const sz = (0.8 + p.z * 2.2) * p.s;
+                    ctx.rect(p.x, p.y, sz, sz);
+                }
+                ctx.fill();
+            }
+            for (const p of snow) {
+                if (p.z < zMin || p.z >= zMax) continue;
+                const f = flow(p.x, p.y);
+                const sp = (6 + p.z * 16) * params.current;
+                p.x += (f[0] * sp + Math.sin(simTime * 0.7 + p.ph) * 3) * dt;
+                p.y += (f[1] * sp + 4 + p.z * 7) * dt;
+                if (p.y > H + 4) p.y -= H + 8; else if (p.y < -4) p.y += H + 8;
+                if (p.x > W + 4) p.x -= W + 8; else if (p.x < -4) p.x += W + 8;
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // JELLYFISH
+        // ═══════════════════════════════════════════════════════════════════════
+
+        class Jelly {
+            constructor(x) {
+                this.depth = Math.pow(random(), 0.8);                  // 0 far … 1 near
+                this.r = lerp(22, 80, this.depth) * random(0.85, 1.15);
+                this.x = x;
+                this.y = random(H * 0.1, H * 0.95);
+                this.vx = 0; this.vy = 0;
+                this.angle = -HALF_PI + random(-0.5, 0.5);
+                this.phase = random();
+                this.freq = random(0.36, 0.6);                         // pulses per second
+                this.nOff = random(1000);
+                this.hueOff = random(-24, 24);
+                this.k = 0;
+                this.basis();
+
+                this.tentacles = [];
+                const n = floor(random(9, 16));
+                for (let i = 0; i < n; i++) {
+                    const u = map(i, 0, n - 1, -1, 1) * 0.94 + random(-0.03, 0.03);
+                    this.tentacles.push(new Tentacle(this, u, 26, random(0.7, 1.3), false));
+                }
+                for (let i = 0; i < 4; i++) {
+                    const u = map(i, 0, 3, -0.6, 0.6) + random(-0.08, 0.08);
+                    this.tentacles.push(new Tentacle(this, u, 14, random(0.8, 1.2), true));
+                }
+                this.recolor();
+            }
+
+            recolor() {
+                const fade = (1 - this.depth) * 0.5;
+                this.cBell = mixRgb(hueRotate(pal.bell, this.hueOff), pal.deep, fade);
+                this.cGlow = mixRgb(hueRotate(pal.glow, this.hueOff * 0.6), pal.deep, fade);
+                this.aMul = lerp(0.45, 1, this.depth);
+            }
+
+            basis() {
+                const ca = Math.cos(this.angle), sa = Math.sin(this.angle);
+                this.dx = -ca; this.dy = -sa;      // "down" (toward tentacles)
+                this.rx = -sa; this.ry = ca;       // "right"
+            }
+
+            toWorld(lx, ly) {
+                return [this.x + this.rx * lx + this.dx * ly, this.y + this.ry * lx + this.dy * ly];
+            }
+
+            dims() {
+                return { w: this.r * (1 - 0.2 * this.k), h: this.r * (0.78 + 0.24 * this.k) };
+            }
+
+            update(dt) {
+                this.phase = (this.phase + this.freq * dt) % 1;
+                const t = this.phase;
+                this.k = pulseK(t);
+
+                // Wandering heading, biased upward
+                const target = -HALF_PI + (noise(this.nOff, simTime * 0.07) - 0.5) * 2.3;
+                this.angle += (target - this.angle) * Math.min(1, dt * 0.5);
+                this.basis();
+
+                // Thrust only during contraction, then water drag
+                const thrust = t < CONTRACT ? Math.cos(t / CONTRACT * HALF_PI) : 0;
+                const acc = this.r * 3.0 * thrust;
+                this.vx += Math.cos(this.angle) * acc * dt;
+                this.vy += Math.sin(this.angle) * acc * dt;
+                const drag = Math.exp(-1.4 * dt);
+                this.vx *= drag; this.vy *= drag;
+
+                const f = flow(this.x, this.y);
+                const cs = params.current * lerp(8, 20, this.depth);
+                this.x += (this.vx + f[0] * cs) * dt;
+                this.y += (this.vy + f[1] * cs) * dt;
+
+                // Wrap around the water column, carrying the tentacles along
+                const m = this.r * 2 + this.r * 3.2 * params.tentacleLength;
+                if (this.y < -m) this.shift(0, H + 2 * m);
+                else if (this.y > H + m) this.shift(0, -(H + 2 * m));
+                if (this.x < -m) this.shift(W + 2 * m, 0);
+                else if (this.x > W + m) this.shift(-(W + 2 * m), 0);
+
+                for (const tn of this.tentacles) tn.update(dt);
+            }
+
+            shift(sx, sy) {
+                this.x += sx; this.y += sy;
+                for (const tn of this.tentacles) tn.shift(sx, sy);
+            }
+
+            draw() {
+                const g = params.glow, a = this.aMul, k = this.k;
+                const { w, h } = this.dims();
+
+                for (const tn of this.tentacles) tn.draw();
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle + HALF_PI);
+
+                // halo
+                const hr = this.r * 2.6;
+                const halo = ctx.createRadialGradient(0, -h * 0.45, 0, 0, -h * 0.45, hr);
+                halo.addColorStop(0, rgba(this.cBell, 0.16 * g * a * (0.65 + 0.35 * k)));
+                halo.addColorStop(0.4, rgba(this.cGlow, 0.05 * g * a));
+                halo.addColorStop(1, rgba(this.cGlow, 0));
+                ctx.fillStyle = halo;
+                ctx.fillRect(-hr, -h * 0.45 - hr, hr * 2, hr * 2);
+
+                // layered translucent membrane
+                for (let L = 0; L < 4; L++) {
+                    const s = 1 - L * 0.13;
+                    bellPath(w * s, h * s, h * L * 0.04);
+                    ctx.fillStyle = rgba(this.cBell, (0.07 + L * 0.02) * a * Math.min(1.5, g));
+                    ctx.fill();
+                }
+                bellPath(w, h, 0);
+                ctx.lineWidth = Math.max(0.8, this.r * 0.025);
+                ctx.strokeStyle = rgba(this.cBell, 0.55 * a * Math.min(1.4, g));
+                ctx.stroke();
+
+                // radial canals
+                ctx.lineWidth = Math.max(0.5, this.r * 0.012);
+                ctx.strokeStyle = rgba(this.cBell, 0.18 * a * g);
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const u = map(i, 0, 7, -0.86, 0.86);
+                    ctx.moveTo(u * w * 0.12, -h * 0.98);
+                    ctx.quadraticCurveTo(u * w * 0.95, -h * 0.75, u * w * 0.92, h * 0.02);
+                }
+                ctx.stroke();
+
+                // four gonad loops, glowing with the pulse
+                ctx.lineWidth = Math.max(0.8, this.r * 0.03);
+                ctx.strokeStyle = rgba(this.cGlow, (0.22 + 0.3 * k) * a * g);
+                for (let i = 0; i < 4; i++) {
+                    const gx = map(i, 0, 3, -0.42, 0.42) * w;
+                    const gw = w * (i === 1 || i === 2 ? 0.17 : 0.12);
+                    ctx.beginPath();
+                    ctx.ellipse(gx, -h * 0.5, gw, h * 0.16, 0, 0, TWO_PI);
+                    ctx.stroke();
+                }
+
+                // eight marginal sense organs along the rim
+                const ra = (0.25 + 0.75 * k) * a * g;
+                for (let i = 0; i < 8; i++) {
+                    const u = map(i, 0, 7, -0.9, 0.9);
+                    const px = u * w * 0.95, py = h * 0.05 * (1 - u * u) - h * 0.02;
+                    const rr = this.r * 0.11;
+                    const dot = ctx.createRadialGradient(px, py, 0, px, py, rr);
+                    dot.addColorStop(0, rgba(this.cGlow, Math.min(1, 0.9 * ra)));
+                    dot.addColorStop(1, rgba(this.cGlow, 0));
+                    ctx.fillStyle = dot;
+                    ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+                }
+                ctx.restore();
+            }
+        }
+
+        // Bell silhouette in local space: apex at -h, rim near 0, lip curling inward
+        function bellPath(w, h, yo) {
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.86, h * 0.06 + yo);
+            ctx.bezierCurveTo(-w * 1.03, -h * 0.1 + yo, -w * 1.0, -h * 0.76 + yo, -w * 0.55, -h * 0.95 + yo);
+            ctx.bezierCurveTo(-w * 0.25, -h * 1.06 + yo, w * 0.25, -h * 1.06 + yo, w * 0.55, -h * 0.95 + yo);
+            ctx.bezierCurveTo(w * 1.0, -h * 0.76 + yo, w * 1.03, -h * 0.1 + yo, w * 0.86, h * 0.06 + yo);
+            ctx.bezierCurveTo(w * 0.5, -h * 0.14 + yo, -w * 0.5, -h * 0.14 + yo, -w * 0.86, h * 0.06 + yo);
+            ctx.closePath();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // TENTACLES — verlet chains with a follow-the-leader length constraint
+        // ═══════════════════════════════════════════════════════════════════════
+
+        class Tentacle {
+            constructor(jelly, u, segs, lenMul, oral) {
+                this.j = jelly; this.u = u; this.segs = segs;
+                this.lenMul = lenMul; this.oral = oral;
+                this.ph = random(TWO_PI);
+                this.px = []; this.py = []; this.ox = []; this.oy = [];
+                const [ax, ay] = this.anchor();
+                const sl = this.segLen();
+                for (let i = 0; i < segs; i++) {
+                    const x = ax + jelly.dx * sl * i, y = ay + jelly.dy * sl * i;
+                    this.px.push(x); this.py.push(y); this.ox.push(x); this.oy.push(y);
+                }
+            }
+
+            anchor() {
+                const { w, h } = this.j.dims();
+                if (this.oral) return this.j.toWorld(this.u * w * 0.35, -h * 0.1);
+                const u = this.u;
+                return this.j.toWorld(u * w * 0.9, h * 0.05 * (1 - u * u));
+            }
+
+            segLen() {
+                return this.j.r * (this.oral ? 0.09 : 0.125) * this.lenMul * params.tentacleLength;
+            }
+
+            update(dt) {
+                const s = dt * 60;                       // frame-equivalent step
+                const damp = Math.pow(0.94, s);
+                const j = this.j, sl = this.segLen();
+                const [ax, ay] = this.anchor();
+                this.px[0] = ax; this.py[0] = ay; this.ox[0] = ax; this.oy[0] = ay;
+                const cur = params.current * 0.22;
+                for (let i = 1; i < this.segs; i++) {
+                    const x = this.px[i], y = this.py[i];
+                    let vx = (x - this.ox[i]) * damp, vy = (y - this.oy[i]) * damp;
+                    this.ox[i] = x; this.oy[i] = y;
+                    const f = flow(x, y);
+                    const wave = Math.sin(simTime * 2.2 - i * 0.38 + this.ph) * 0.09 * (i / this.segs);
+                    vx += (f[0] * cur + j.dx * 0.05 + j.rx * wave) * s;
+                    vy += (f[1] * cur + j.dy * 0.05 + j.ry * wave + 0.015) * s;
+                    const nx = x + vx, ny = y + vy;
+                    const ddx = nx - this.px[i - 1], ddy = ny - this.py[i - 1];
+                    const d = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
+                    this.px[i] = this.px[i - 1] + ddx / d * sl;
+                    this.py[i] = this.py[i - 1] + ddy / d * sl;
+                }
+            }
+
+            shift(sx, sy) {
+                for (let i = 0; i < this.segs; i++) {
+                    this.px[i] += sx; this.py[i] += sy; this.ox[i] += sx; this.oy[i] += sy;
+                }
+            }
+
+            draw() {
+                const j = this.j, g = params.glow, a = j.aMul;
+                const scale = j.r / 60;
+                const chunk = 3;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < this.segs - 1; i += chunk) {
+                    const t = i / (this.segs - 1);
+                    const fade = Math.pow(1 - t, 1.25);
+                    if (this.oral) {
+                        ctx.lineWidth = Math.max(0.6, lerp(5.5, 1.2, t) * scale);
+                        ctx.strokeStyle = rgba(j.cBell, 0.16 * fade * a * g);
+                    } else {
+                        ctx.lineWidth = Math.max(0.4, lerp(1.6, 0.5, t) * scale);
+                        ctx.strokeStyle = rgba(mixRgb(j.cBell, j.cGlow, t), 0.42 * fade * a * Math.min(1.6, g));
+                    }
+                    ctx.beginPath();
+                    ctx.moveTo(this.px[i], this.py[i]);
+                    const end = Math.min(this.segs - 1, i + chunk);
+                    for (let q = i + 1; q <= end; q++) ctx.lineTo(this.px[q], this.py[q]);
+                    ctx.stroke();
+                }
+
+                // bioluminescent bead travelling down after every contraction
+                if (!this.oral) {
+                    const tr = (j.phase - 0.05 + Math.abs(this.u) * 0.06) * 1.25;
+                    if (tr > 0 && tr < 1) {
+                        const fi = tr * (this.segs - 1);
+                        const i0 = Math.floor(fi), fr = fi - i0;
+                        const i1 = Math.min(this.segs - 1, i0 + 1);
+                        const bx = lerp(this.px[i0], this.px[i1], fr), by = lerp(this.py[i0], this.py[i1], fr);
+                        const br = Math.max(3, j.r * 0.13);
+                        const al = 0.55 * Math.sin(tr * PI) * a * g;
+                        const grd = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+                        grd.addColorStop(0, rgba(j.cGlow, Math.min(1, al)));
+                        grd.addColorStop(1, rgba(j.cGlow, 0));
+                        ctx.fillStyle = grd;
+                        ctx.fillRect(bx - br, by - br, br * 2, br * 2);
+                    }
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // COLOR
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function rebuildPalette() {
+            const cp = params.colorPalette, hs = params.hueShift;
+            pal.bell = hueRotate(hexToRgb(cp[0]), hs);
+            pal.glow = hueRotate(hexToRgb(cp[1]), hs);
+            pal.deep = hueRotate(hexToRgb(cp[2]), hs);
+            pal.ray = mixRgb(pal.bell, [255, 255, 255], 0.3);
+            pal.snow = mixRgb(pal.bell, [255, 255, 255], 0.5);
+
+            // water column: lit from above, sinking into the dark
+            const top = mixRgb(mixRgb(pal.deep, pal.bell, 0.22), [255, 255, 255], 0.04);
+            const bot = mixRgb(pal.deep, [0, 0, 0], 0.6);
+            const b = bgLayer.drawingContext;
+            const lg = b.createLinearGradient(0, 0, 0, H);
+            lg.addColorStop(0, rgba(top, 1));
+            lg.addColorStop(0.45, rgba(pal.deep, 1));
+            lg.addColorStop(1, rgba(bot, 1));
+            b.fillStyle = lg;
+            b.fillRect(0, 0, W, H);
+
+            // vignette
+            const f = fgLayer.drawingContext;
+            f.clearRect(0, 0, W, H);
+            const vg = f.createRadialGradient(W / 2, H * 0.42, W * 0.25, W / 2, H / 2, W * 0.78);
+            vg.addColorStop(0, 'rgba(0,0,0,0)');
+            vg.addColorStop(1, rgba(mixRgb(pal.deep, [0, 0, 0], 0.75), 0.7));
+            f.fillStyle = vg;
+            f.fillRect(0, 0, W, H);
+
+            for (const j of jellies) j.recolor();
+        }
+
+        function rgba(c, a) {
+            return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+        }
+        function mixRgb(a, b, t) {
+            return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        }
+        function smoothstep(e0, e1, x) {
+            const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+            return t * t * (3 - 2 * t);
+        }
+        function hexToRgb(h) {
+            h = h.replace('#', '');
+            return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
+        }
+        function hueRotate(rgb, deg) {
+            let r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            let h = 0, s = 0; const l = (mx + mn) / 2;
+            if (mx !== mn) {
+                const d = mx - mn;
+                s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+                if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+                else if (mx === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h /= 6;
+            }
+            h = ((h + deg / 360) % 1 + 1) % 1;
+            if (s === 0) return [l * 255, l * 255, l * 255];
+            const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+            const f = (t) => {
+                t = (t % 1 + 1) % 1;
+                if (t < 1 / 6) return p + (q - p) * 6 * t;
+                if (t < 1 / 2) return q;
+                if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+                return p;
+            };
+            return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // UI CONTROL HANDLERS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function formatParam(name, v) {
+            if (name === 'jellyCount') return String(v);
+            if (name === 'hueShift') return v + '°';
+            if (name === 'swimSpeed') return Number(v).toFixed(2) + '×';
+            return Number(v).toFixed(2);
+        }
+
+        function updateParam(paramName, value) {
+            params[paramName] = parseFloat(value);
+            document.getElementById(paramName + '-value').textContent = formatParam(paramName, params[paramName]);
+            if (paramName === 'jellyCount') initializeSystem();
+            if (paramName === 'hueShift') rebuildPalette();
+        }
+
+        function updateColor(colorId, value) {
+            const idx = { color1: 0, color2: 1, color3: 2 }[colorId];
+            params.colorPalette[idx] = value;
+            document.getElementById(colorId + '-value').textContent = value;
+            rebuildPalette();
+        }
+
+        function regenerate() {
+            initializeSystem();
+        }
+
+        function downloadPNG() {
+            saveCanvas('medusa-drift-seed-' + params.seed, 'png');
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // SEED CONTROL FUNCTIONS - ALWAYS KEEP THESE
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function updateSeedDisplay() {
+            document.getElementById('seed-input').value = params.seed;
+        }
+
+        function updateSeed() {
+            let input = document.getElementById('seed-input');
+            let newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                initializeSystem();
+            } else {
+                updateSeedDisplay();
+            }
+        }
+
+        function previousSeed() {
+            params.seed = Math.max(1, params.seed - 1);
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function nextSeed() {
+            params.seed = params.seed + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function randomSeedAndUpdate() {
+            params.seed = Math.floor(Math.random() * 999999) + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function resetParameters() {
+            params = JSON.parse(JSON.stringify(defaultParams));
+            for (const name of ['swimSpeed', 'current', 'jellyCount', 'tentacleLength', 'glow', 'hueShift']) {
+                document.getElementById(name).value = params[name];
+                document.getElementById(name + '-value').textContent = formatParam(name, params[name]);
+            }
+            ['color1', 'color2', 'color3'].forEach((id, i) => {
+                document.getElementById(id).value = params.colorPalette[i];
+                document.getElementById(id + '-value').textContent = params.colorPalette[i];
+            });
+            updateSeedDisplay();
+            rebuildPalette();
+            initializeSystem();
+        }
+
+        window.addEventListener('load', function () {
+            updateSeedDisplay();
+        });
+    </script>
+</body>
+</html>

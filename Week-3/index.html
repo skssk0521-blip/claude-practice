@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Week-3 실습</title>
+  <style>
+    body {
+      font-family: "Pretendard", "Malgun Gothic", sans-serif;
+      max-width: 640px;
+      margin: 60px auto;
+      padding: 0 20px;
+      line-height: 1.7;
+      color: #fff;
+      background: #d62828;
+    }
+    h1 { margin-bottom: 4px; }
+    .sub { color: #ffd6d6; margin-top: 0; }
+    button {
+      padding: 10px 18px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #fff;
+      color: #d62828;
+      cursor: pointer;
+    }
+    button:hover { background: #ffe3e3; }
+    #count { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>안녕하세요 👋</h1>
+  <p class="sub">Week-3 실습용 간단한 HTML 페이지입니다.</p>
+
+  <h2>이번 주에 한 것</h2>
+  <ul>
+    <li>드라마 스틸 이미지 만들기</li>
+    <li>서울 겨울밤 포스터 디자인</li>
+    <li>해파리 알고리즘 아트</li>
+  </ul>
+
+  <p>버튼을 누른 횟수: <span id="count">0</span></p>
+  <button onclick="document.getElementById('count').textContent++">눌러보세요</button>
+  <button onclick="alert('안녕하세요! 버튼을 눌렀어요 🎉')">알림 띄우기</button>
+</body>
+</html>
