@@ -1,0 +1,16 @@
+{
+  "name": "clay-3d-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "말랑공방 - 사진을 클레이 3D 스타일로 바꿔 주는 앱 (fal.ai Nano Banana 3)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --use-system-ca server.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
