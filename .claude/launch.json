@@ -21,6 +21,15 @@
       "env": {
         "PORT": "3011"
       }
+    },
+    {
+      "name": "dutch-pay",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs');h.createServer((q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');f.createReadStream('C:/Users/UserK/Desktop/클로드 실습/Week-3/q3-dutch-pay/index.html').pipe(r)}).listen(3020,'127.0.0.1')"
+      ],
+      "port": 3020
     }
   ]
 }

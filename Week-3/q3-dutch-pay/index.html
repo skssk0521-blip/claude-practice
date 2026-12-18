@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>송년회 더치페이 계산기</title>
+  <meta name="claude:search" content="송년회처럼 여러 차수로 이어지는 모임의 비용을 나누는 더치페이 정산 계산기입니다. 참석자 이름을 적고, 차수마다 금액과 결제한 사람, 참석한 사람을 고르면 누가 누구에게 얼마를 보내면 되는지 알려 줍니다. 눈 내리는 어두운 겨울밤 화면에 금색 버튼이 있고, 단톡방에 붙여 넣을 정산 문구를 복사할 수 있습니다. N빵, 정산기, 회비 계산기로도 불립니다.">
+
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- ⚠️ 모든 CDN은 버전 고정. Babel은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    @keyframes snowfall {
+      0%   { transform: translateY(-10vh) translateX(0); opacity: 0; }
+      10%  { opacity: .9; }
+      100% { transform: translateY(110vh) translateX(40px); opacity: 0; }
+    }
+    .snowflake { position: fixed; top: 0; color: #fff; pointer-events: none; animation: snowfall linear infinite; z-index: 0; }
+    @media (prefers-reduced-motion: reduce) { .snowflake { display: none; } }
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  </style>
+</head>
+<body class="bg-slate-950">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks Destructuring
+    // ========================================
+    const { useState, useEffect, useMemo, useCallback } = React;
+
+    // ========================================
+    // 🛠️ Utilities
+    // ========================================
+    const STORAGE_KEY = 'year-end-dutch-pay-v1';
+    const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+    const uid = () => Math.random().toString(36).slice(2, 9);
+    const roundTo = (n, unit) => Math.round(n / unit) * unit;
+
+    const DEFAULT_STATE = {
+      people: [
+        { id: 'p1', name: '나' },
+        { id: 'p2', name: '친구1' },
+        { id: 'p3', name: '친구2' },
+      ],
+      expenses: [],
+      unit: 100,
+    };
+
+    const QUICK_LABELS = ['1차 🍖 고기집', '2차 🍺 호프', '3차 🎤 노래방', '🚕 택시비', '🎂 케이크'];
+
+    // 잔액(낸 돈 - 부담액)을 기준으로 최소 송금 목록 계산 (greedy)
+    function settle(balances, unit) {
+      const debtors = balances.filter(b => b.balance < -0.5).map(b => ({ ...b, amt: -b.balance })).sort((a, b) => b.amt - a.amt);
+      const creditors = balances.filter(b => b.balance > 0.5).map(b => ({ ...b, amt: b.balance })).sort((a, b) => b.amt - a.amt);
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amt, creditors[j].amt);
+        const rounded = roundTo(pay, unit);
+        if (rounded > 0) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: rounded });
+        debtors[i].amt -= pay;
+        creditors[j].amt -= pay;
+        if (debtors[i].amt < 0.5) i++;
+        if (creditors[j].amt < 0.5) j++;
+      }
+      return transfers;
+    }
+
+    // 단톡방에 붙여 넣을 정산 문구
+    function buildSummary(people, expenses, transfers) {
+      const nameOf = (id) => people.find(p => p.id === id)?.name || '(삭제됨)';
+      const lines = ['🧾 송년회 정산'];
+      if (transfers.length) transfers.forEach(t => lines.push(`${t.from} → ${t.to} ${won(t.amount)}`));
+      else lines.push('보낼 돈 없음! 다들 딱 맞게 냈어요');
+      lines.push('', '[내역]');
+      expenses.forEach(e => {
+        const who = e.shareIds.length === people.length ? '전원' : e.shareIds.map(nameOf).join(', ');
+        lines.push(`· ${e.label} ${won(e.amount)} (${nameOf(e.payerId)} 결제 / 참석: ${who})`);
+      });
+      lines.push(`총 ${won(expenses.reduce((s, e) => s + e.amount, 0))}`);
+      return lines.join('\n');
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // 클립보드 API를 못 쓰는 환경용 대체 방법
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      }
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, type = 'button', ...rest }) {
+      const variants = {
+        primary: 'bg-amber-400 text-slate-900 hover:bg-amber-300 focus-visible:ring-amber-300',
+        secondary: 'bg-white/10 text-white hover:bg-white/20 focus-visible:ring-white/40',
+        danger: 'bg-rose-500 text-white hover:bg-rose-400 focus-visible:ring-rose-300',
+        ghost: 'bg-transparent text-slate-300 hover:bg-white/10 focus-visible:ring-white/30',
+      };
+      const sizes = { sm: 'px-2.5 py-1 text-sm', md: 'px-4 py-2 text-sm', lg: 'px-5 py-3 text-base' };
+      return (
+        <button
+          type={type}
+          disabled={disabled}
+          onClick={onClick}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold transition focus:outline-none focus-visible:ring-2 disabled:opacity-40 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Input({ type = 'text', label, value, onChange, placeholder, error, disabled, className = '', id, ...rest }) {
+      const autoId = useMemo(() => `in-${uid()}`, []);
+      const inputId = id || autoId;
+      return (
+        <div className={className}>
+          {label && <label htmlFor={inputId} className="mb-1 block text-xs font-medium text-slate-400">{label}</label>}
+          <input
+            id={inputId}
+            type={type}
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            disabled={disabled}
+            aria-invalid={!!error}
+            className={`w-full rounded-xl border bg-slate-900/70 px-3 py-2 text-white placeholder-slate-500 outline-none transition focus:ring-2 ${error ? 'border-rose-400 focus:ring-rose-400/40' : 'border-white/10 focus:border-amber-400 focus:ring-amber-400/30'}`}
+            {...rest}
+          />
+          {error && <p className="mt-1 text-xs text-rose-400" role="alert">{error}</p>}
+        </div>
+      );
+    }
+
+    function Select({ label, value, onChange, options, className = '', id }) {
+      const autoId = useMemo(() => `sel-${uid()}`, []);
+      const selectId = id || autoId;
+      return (
+        <div className={className}>
+          {label && <label htmlFor={selectId} className="mb-1 block text-xs font-medium text-slate-400">{label}</label>}
+          <select
+            id={selectId}
+            value={value}
+            onChange={onChange}
+            className="w-full rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2 text-white outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30"
+          >
+            {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+      );
+    }
+
+    function Card({ className = '', children, title, icon, action }) {
+      return (
+        <section className={`rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl shadow-black/30 backdrop-blur ${className}`}>
+          {title && (
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-white"><span aria-hidden="true">{icon}</span>{title}</h2>
+              {action}
+            </div>
+          )}
+          {children}
+        </section>
+      );
+    }
+
+    function Badge({ color = 'slate', children, className = '' }) {
+      const colors = {
+        slate: 'bg-white/10 text-slate-200',
+        amber: 'bg-amber-400/20 text-amber-300',
+        green: 'bg-emerald-400/20 text-emerald-300',
+        red: 'bg-rose-400/20 text-rose-300',
+      };
+      return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${colors[color]} ${className}`}>{children}</span>;
+    }
+
+    function Modal({ isOpen, onClose, title, children, size = 'sm' }) {
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isOpen, onClose]);
+      if (!isOpen) return null;
+      const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+          <div role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}
+               className={`w-full ${sizes[size]} rounded-2xl border border-white/10 bg-slate-900 p-6 text-white shadow-2xl`}>
+            <h3 className="mb-3 text-lg font-bold">{title}</h3>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    function Toast({ message }) {
+      if (!message) return null;
+      return (
+        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-amber-400 px-5 py-2 text-sm font-semibold text-slate-900 shadow-lg">
+          {message}
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Common/Layout Components
+    // ========================================
+    function Snow() {
+      const flakes = useMemo(() => Array.from({ length: 28 }, (_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        size: 8 + Math.random() * 12,
+        duration: 8 + Math.random() * 10,
+        delay: -Math.random() * 18,
+      })), []);
+      return flakes.map(f => (
+        <span key={f.id} className="snowflake" aria-hidden="true"
+              style={{ left: `${f.left}%`, fontSize: f.size, animationDuration: `${f.duration}s`, animationDelay: `${f.delay}s` }}>❄</span>
+      ));
+    }
+
+    function Header() {
+      return (
+        <header className="mb-8 text-center">
+          <p className="mb-2 text-sm font-medium tracking-widest text-amber-300">2026 YEAR-END PARTY</p>
+          <h1 className="text-3xl font-black text-white sm:text-4xl">🎄 송년회 더치페이 계산기</h1>
+          <p className="mt-2 text-slate-400">누가 얼마 냈는지 적으면, 누가 누구에게 보낼지 알려드려요</p>
+        </header>
+      );
+    }
+
+    function Footer() {
+      return <footer className="mt-10 pb-6 text-center text-xs text-slate-500">입력한 내용은 이 브라우저에만 저장돼요 · 즐거운 연말 보내세요 🥂</footer>;
+    }
+
+    // ========================================
+    // 📄 Page Components (Sections)
+    // ========================================
+    function PeopleSection({ people, onRename, onAdd, onRemove, canRemove }) {
+      return (
+        <Card title={`참석자 ${people.length}명`} icon="👥"
+              action={<Button size="sm" variant="secondary" onClick={onAdd} disabled={people.length >= 10}>+ 추가</Button>}>
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {people.map((p, i) => (
+              <li key={p.id} className="flex items-center gap-2">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-sm font-bold text-amber-300">{i + 1}</span>
+                <Input value={p.name} onChange={e => onRename(p.id, e.target.value)} placeholder={`참석자 ${i + 1}`}
+                       aria-label={`참석자 ${i + 1} 이름`} className="flex-1" maxLength={10} />
+                {canRemove && (
+                  <Button size="sm" variant="ghost" onClick={() => onRemove(p.id)} aria-label={`${p.name} 삭제`}>✕</Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      );
+    }
+
+    function ExpenseForm({ people, onAdd }) {
+      const [label, setLabel] = useState('');
+      const [amount, setAmount] = useState('');
+      const [payerId, setPayerId] = useState(people[0]?.id);
+      const [shareIds, setShareIds] = useState(people.map(p => p.id));
+      const [error, setError] = useState('');
+
+      // 참석자 변경 시 선택값 보정
+      useEffect(() => {
+        if (!people.find(p => p.id === payerId)) setPayerId(people[0]?.id);
+        setShareIds(ids => {
+          const valid = ids.filter(id => people.some(p => p.id === id));
+          const added = people.filter(p => !ids.includes(p.id)).map(p => p.id);
+          return [...valid, ...added];
+        });
+      }, [people]);
+
+      const toggleShare = (id) => setShareIds(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
+
+      const submit = (e) => {
+        e.preventDefault();
+        const value = Number(String(amount).replace(/,/g, ''));
+        if (!value || value <= 0) return setError('금액을 입력해 주세요');
+        if (shareIds.length === 0) return setError('참석한 사람을 1명 이상 골라 주세요');
+        onAdd({ id: uid(), label: label.trim() || '지출', amount: value, payerId, shareIds });
+        setLabel(''); setAmount(''); setError('');
+        setShareIds(people.map(p => p.id));
+      };
+
+      const amountNum = Number(String(amount).replace(/,/g, '')) || 0;
+
+      return (
+        <Card title="지출 추가" icon="🧾">
+          <form onSubmit={submit} className="space-y-4">
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_LABELS.map(q => (
+                <button key={q} type="button" onClick={() => setLabel(q)}
+                        className={`rounded-full border px-3 py-1 text-xs transition ${label === q ? 'border-amber-400 bg-amber-400/20 text-amber-200' : 'border-white/10 text-slate-300 hover:bg-white/10'}`}>
+                  {q}
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Input label="차수 / 항목" value={label} onChange={e => setLabel(e.target.value)} placeholder="예: 1차 고기집" maxLength={20} />
+              <Input label="금액 (원)" type="text" inputMode="numeric" value={amount}
+                     onChange={e => { setAmount(e.target.value.replace(/[^\d]/g, '') ? Number(e.target.value.replace(/[^\d]/g, '')).toLocaleString('ko-KR') : ''); setError(''); }}
+                     placeholder="120,000" error={error} />
+              <Select label="결제한 사람" value={payerId} onChange={e => setPayerId(e.target.value)}
+                      options={people.map(p => ({ value: p.id, label: p.name || '이름 없음' }))} />
+            </div>
+            <fieldset>
+              <legend className="mb-2 text-xs font-medium text-slate-400">
+                이 차수에 참석한 사람 <span className="text-slate-500">(안 간 사람은 눌러서 빼 주세요. 그 사람은 이 금액을 내지 않아요)</span>
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {people.map(p => {
+                  const on = shareIds.includes(p.id);
+                  return (
+                    <button key={p.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggleShare(p.id)}
+                            className={`rounded-xl border px-3 py-1.5 text-sm font-medium transition ${on ? 'border-emerald-400 bg-emerald-400/15 text-emerald-200' : 'border-white/10 text-slate-500 line-through'}`}>
+                      {on ? '✓ ' : ''}{p.name || '이름 없음'}
+                    </button>
+                  );
+                })}
+              </div>
+              {amountNum > 0 && shareIds.length > 0 && (
+                <p className="mt-2 text-xs text-slate-400">→ 참석자 {shareIds.length}명이 1인당 약 <b className="text-amber-300">{won(amountNum / shareIds.length)}</b>씩 부담</p>
+              )}
+            </fieldset>
+            <Button type="submit" size="lg" className="w-full">지출 추가하기</Button>
+          </form>
+        </Card>
+      );
+    }
+
+    function ExpenseList({ expenses, people, onRemove }) {
+      const nameOf = (id) => people.find(p => p.id === id)?.name || '(삭제됨)';
+      const total = expenses.reduce((s, e) => s + e.amount, 0);
+      return (
+        <Card title="지출 내역" icon="📋" action={expenses.length > 0 && <Badge color="amber">합계 {won(total)}</Badge>}>
+          {expenses.length === 0 ? (
+            <div className="py-8 text-center text-slate-500">
+              <p className="text-3xl" aria-hidden="true">🍻</p>
+              <p className="mt-2 text-sm">아직 지출이 없어요. 위에서 1차부터 추가해 보세요!</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-white/5">
+              {expenses.map(e => (
+                <li key={e.id} className="flex items-center gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-white">{e.label}</p>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      💳 <span className="text-amber-300">{nameOf(e.payerId)}</span> 결제 · 참석 {e.shareIds.length === people.length ? '전원' : e.shareIds.map(nameOf).join(', ')}
+                      {' '}· 1인 {won(e.amount / e.shareIds.length)}
+                    </p>
+                    {people.some(p => !e.shareIds.includes(p.id)) && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {people.filter(p => !e.shareIds.includes(p.id)).map(p => (
+                          <Badge key={p.id} color="red">{p.name || '이름 없음'} 불참 · 0원</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="shrink-0 font-bold text-white">{won(e.amount)}</p>
+                  <Button size="sm" variant="ghost" onClick={() => onRemove(e.id)} aria-label={`${e.label} 삭제`}>🗑️</Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      );
+    }
+
+    function ResultSection({ people, expenses, unit, onUnitChange, onCopyFail }) {
+      const { rows, transfers, total } = useMemo(() => {
+        const map = Object.fromEntries(people.map(p => [p.id, { id: p.id, name: p.name || '이름 없음', paid: 0, owed: 0 }]));
+        expenses.forEach(e => {
+          if (map[e.payerId]) map[e.payerId].paid += e.amount;
+          const sharers = e.shareIds.filter(id => map[id]);
+          sharers.forEach(id => { map[id].owed += e.amount / sharers.length; });
+        });
+        const rows = Object.values(map).map(r => ({ ...r, balance: r.paid - r.owed }));
+        return { rows, transfers: settle(rows, unit), total: expenses.reduce((s, e) => s + e.amount, 0) };
+      }, [people, expenses, unit]);
+
+      const summary = useMemo(() => buildSummary(people, expenses, transfers), [people, expenses, transfers]);
+      const [copied, setCopied] = useState(false);
+      useEffect(() => {
+        if (!copied) return;
+        const t = setTimeout(() => setCopied(false), 2000);
+        return () => clearTimeout(t);
+      }, [copied]);
+      const handleCopy = async () => {
+        if (await copyText(summary)) setCopied(true);
+        else onCopyFail();
+      };
+
+      if (expenses.length === 0) return null;
+
+      return (
+        <Card title="정산 결과" icon="💸" className="border-amber-400/30 bg-gradient-to-br from-amber-400/10 to-rose-500/5"
+              action={
+                <Select value={unit} onChange={e => onUnitChange(Number(e.target.value))} className="w-32"
+                        options={[1, 10, 100, 1000].map(u => ({ value: u, label: `${u.toLocaleString()}원 단위` }))} />
+              }>
+          <div className="mb-5 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-black/20 p-3 text-center">
+              <p className="text-xs text-slate-400">총 지출</p>
+              <p className="text-xl font-black text-white">{won(total)}</p>
+            </div>
+            <div className="rounded-xl bg-black/20 p-3 text-center">
+              <p className="text-xs text-slate-400">1인 평균</p>
+              <p className="text-xl font-black text-white">{won(total / people.length)}</p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-slate-400">
+                  <th className="py-2 font-medium">이름</th>
+                  <th className="py-2 text-right font-medium">낸 돈</th>
+                  <th className="py-2 text-right font-medium">부담액</th>
+                  <th className="py-2 text-right font-medium">차액</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {rows.map(r => (
+                  <tr key={r.id}>
+                    <td className="py-2 font-semibold text-white">{r.name}</td>
+                    <td className="py-2 text-right text-slate-300">{won(r.paid)}</td>
+                    <td className="py-2 text-right text-slate-300">{won(r.owed)}</td>
+                    <td className={`py-2 text-right font-bold ${r.balance > 0.5 ? 'text-emerald-300' : r.balance < -0.5 ? 'text-rose-300' : 'text-slate-400'}`}>
+                      {r.balance > 0.5 ? '+' : ''}{won(r.balance)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 className="mb-2 mt-6 text-sm font-bold text-amber-200">이렇게 보내면 끝! 🎁</h3>
+          {transfers.length === 0 ? (
+            <p className="rounded-xl bg-emerald-400/10 p-4 text-center text-sm text-emerald-200">보낼 돈이 없어요. 이미 딱 맞게 냈어요 ✨</p>
+          ) : (
+            <ul className="space-y-2">
+              {transfers.map((t, i) => (
+                <li key={i} className="flex items-center justify-between rounded-xl bg-black/25 px-4 py-3">
+                  <span className="text-white"><b>{t.from}</b> <span className="text-slate-400">→</span> <b>{t.to}</b></span>
+                  <span className="text-lg font-black text-amber-300">{won(t.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {unit > 1 && <p className="mt-2 text-xs text-slate-500">송금액은 {unit.toLocaleString()}원 단위로 반올림했어요.</p>}
+
+          <h3 className="mb-2 mt-6 text-sm font-bold text-amber-200">단톡방에 보낼 문구 💬</h3>
+          <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-4 font-sans text-sm leading-relaxed text-slate-200">{summary}</pre>
+          <Button size="lg" className="mt-3 w-full" onClick={handleCopy} aria-live="polite">
+            {copied ? '✅ 복사됐어요! 단톡방에 붙여 넣으세요' : '📋 복사하기'}
+          </Button>
+        </Card>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      const [state, setState] = useState(() => {
+        const hot = window.claude?.hot?.data?.state;
+        if (hot) return hot;
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_STATE; }
+        catch { return DEFAULT_STATE; }
+      });
+      const [resetOpen, setResetOpen] = useState(false);
+      const [toast, setToast] = useState('');
+      const { people, expenses, unit } = state;
+
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        // 새 버전이 올라와 페이지가 다시 열려도 입력값을 되살리도록 보관
+        window.claude?.hot?.snapshot?.(() => ({ state }));
+      }, [state]);
+      useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => setToast(''), 2000);
+        return () => clearTimeout(t);
+      }, [toast]);
+
+      const update = (patch) => setState(s => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
+
+      const renamePerson = (id, name) => update(s => ({ people: s.people.map(p => p.id === id ? { ...p, name } : p) }));
+      const addPerson = () => update(s => ({ people: [...s.people, { id: uid(), name: `친구${s.people.length}` }] }));
+      const removePerson = (id) => update(s => ({
+        people: s.people.filter(p => p.id !== id),
+        expenses: s.expenses
+          .filter(e => e.payerId !== id)
+          .map(e => ({ ...e, shareIds: e.shareIds.filter(x => x !== id) }))
+          .filter(e => e.shareIds.length > 0),
+      }));
+      const addExpense = (exp) => update(s => ({ expenses: [...s.expenses, exp] }));
+      const removeExpense = (id) => update(s => ({ expenses: s.expenses.filter(e => e.id !== id) }));
+      const closeReset = useCallback(() => setResetOpen(false), []);
+
+      return (
+        <div className="relative min-h-screen bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 px-4 py-10">
+          <Snow />
+          <main className="relative z-10 mx-auto max-w-2xl space-y-5">
+            <Header />
+            <PeopleSection people={people} onRename={renamePerson} onAdd={addPerson}
+                           onRemove={removePerson} canRemove={people.length > 2} />
+            <ExpenseForm people={people} onAdd={addExpense} />
+            <ExpenseList expenses={expenses} people={people} onRemove={removeExpense} />
+            <ResultSection people={people} expenses={expenses} unit={unit}
+                           onUnitChange={(u) => update({ unit: u })} onCopyFail={() => setToast('복사에 실패했어요. 위 문구를 직접 선택해 복사해 주세요')} />
+            <div className="text-center">
+              <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>↺ 처음부터 다시</Button>
+            </div>
+            <Footer />
+          </main>
+
+          <Modal isOpen={resetOpen} onClose={closeReset} title="전부 초기화할까요?">
+            <p className="text-sm text-slate-300">참석자 이름과 지출 내역이 모두 지워져요.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="secondary" onClick={closeReset}>취소</Button>
+              <Button variant="danger" onClick={() => { setState(DEFAULT_STATE); closeReset(); }}>초기화</Button>
+            </div>
+          </Modal>
+          <Toast message={toast} />
+        </div>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
